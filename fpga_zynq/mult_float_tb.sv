@@ -19,7 +19,7 @@
 // 
 //////////////////////////////////////////////////////////////////////////////////
 
-module mult_float_tb;
+module mult_float_tb();
 
     logic        clock_s;
     logic        resetb_s;

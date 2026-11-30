@@ -30,3 +30,4 @@ compile_commands.json
 *.runs/
 *.sim/
 .Xil/
+vitis/mac_platform/

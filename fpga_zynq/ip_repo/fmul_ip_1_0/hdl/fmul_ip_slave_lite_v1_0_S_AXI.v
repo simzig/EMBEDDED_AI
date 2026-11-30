@@ -300,9 +300,42 @@
 	          end                                       
 	        end                                         
 	// Implement memory mapped register select and read logic generation
-	  assign S_AXI_RDATA = (axi_araddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 2'h0) ? slv_reg0 : (axi_araddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 2'h1) ? slv_reg1 : (axi_araddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 2'h2) ? slv_reg2 : (axi_araddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 2'h3) ? slv_reg3 : 0; 
 	// Add user logic here
+	wire [1:0]  wr_addr_s;
+	wire        wr_en_s;
+	reg         mac_start_s;
+	reg         mac_clear_s;
+	wire [31:0] mac_acc_s;
+	wire        mac_end_s;
 
+	assign wr_addr_s = (S_AXI_AWVALID) ? S_AXI_AWADDR[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] : axi_awaddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB];
+	assign wr_en_s   = S_AXI_WVALID && S_AXI_WREADY;
+
+	always @(posedge S_AXI_ACLK) begin
+	  if (S_AXI_ARESETN == 1'b0) begin
+	    mac_start_s <= 1'b0;
+	    mac_clear_s <= 1'b0;
+	  end else begin
+	    mac_start_s <= wr_en_s && (wr_addr_s == 2'h1);
+	    mac_clear_s <= wr_en_s && (wr_addr_s == 2'h3) && S_AXI_WDATA[0];
+	  end
+	end
+
+	mac_float u_mac (
+	    .clock_i  (S_AXI_ACLK),
+	    .resetb_i (S_AXI_ARESETN),
+	    .clear_i  (mac_clear_s),
+	    .start_i  (mac_start_s),
+	    .x_i      (slv_reg0),
+	    .w_i      (slv_reg1),
+	    .acc_o    (mac_acc_s),
+	    .end_o    (mac_end_s)
+	);
+
+	assign S_AXI_RDATA = (axi_araddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 2'h0) ? slv_reg0 :
+	                     (axi_araddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 2'h1) ? slv_reg1 :
+	                     (axi_araddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 2'h2) ? mac_acc_s :
+	                     (axi_araddr[ADDR_LSB+OPT_MEM_ADDR_BITS:ADDR_LSB] == 2'h3) ? {31'b0, mac_end_s} : 0;
 	// User logic ends
 
 	endmodule
