@@ -71,7 +71,8 @@
  #define CLASS_NUMBER 10
 
 void synchronize_UART(void);
-
+volatile uint32_t cycles_inference = 0;
+volatile float temps_inference_ms = 0;
 
 /* USER CODE END includes */
 
@@ -388,9 +389,13 @@ return 0;
 void MX_X_CUBE_AI_Init(void)
 {
     /* USER CODE BEGIN 5 */
+	  CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+	  DWT->CYCCNT = 0;
+	  DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
   printf("\r\nTEMPLATE - initialization\r\n");
 
   ai_boostrap(data_activations0);
+
     /* USER CODE END 5 */
 }
 
@@ -417,8 +422,12 @@ void MX_X_CUBE_AI_Process(void)
       /* 2 - process the data - call inference engine */
 
       if (res == 0)
-
+      {
+        uint32_t t0 = DWT->CYCCNT;
         res = ai_run();
+        cycles_inference = DWT->CYCCNT - t0;
+        temps_inference_ms = cycles_inference / (SystemCoreClock / 1000.0f);
+      }
 
       /* 3- post-process the predictions */
 

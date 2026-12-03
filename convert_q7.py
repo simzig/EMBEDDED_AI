@@ -5,7 +5,7 @@ import keras
 import tensorflow as tf
 from aifes import keras2aifes
 
-model_k3 = keras.models.load_model("5dense-mnist-10class-finetuned.h5")
+model_k3 = keras.models.load_model("models/5dense-mnist-10class-finetuned.h5")
 
 model = tf.keras.Sequential()
 model.add(tf.keras.Input(shape=(784,)))
